@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+html,
+body,
+#__nuxt,
+button,
+input,
+textarea,
+select {
+  font-family: "Poppins", "Estedad Variable", sans-serif;
+}

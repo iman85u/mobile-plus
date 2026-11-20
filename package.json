@@ -1,0 +1,35 @@
+{
+  "name": "mobile-plus",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare && patch-package"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@fontsource-variable/estedad": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
+    "@nuxthub/core": "^0.10.12",
+    "@tailwindcss/vite": "^4.3.5",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "nuxt": "^4.6.4",
+    "nuxt-auth-utils": "^0.6.2",
+    "postgres": "^4.1.0",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.44",
+    "vue-router": "^5.4.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1",
+    "typescript": "^5.9.3"
+  }
+}
