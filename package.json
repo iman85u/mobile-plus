@@ -7,7 +7,8 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare && patch-package"
+    "postinstall": "nuxt prepare && patch-package",
+    "typecheck": "nuxt typecheck"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.15",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "patch-package": "^8.0.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.2.9"
   }
 }
