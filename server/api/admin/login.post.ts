@@ -1,9 +1,10 @@
-
 import {
   createError,
   defineEventHandler,
   readBody,
 } from 'h3'
+
+import { isHashValid, verifyPassword } from '#server/utils/password'
 
 interface LoginBody {
   username?: unknown
@@ -17,32 +18,41 @@ export default defineEventHandler(async (event) => {
   // دریافت اطلاعات فرم ورود
   const body = await readBody<LoginBody>(event)
 
-  // بررسی تنظیم بودن اطلاعات مدیر
-  if (!config.adminUsername || !config.adminPassword) {
+  // Fail Closed: اگر هش تعریف نشده یا نامعتبر باشد، ورود ممکن نیست
+  if (!isHashValid(config.adminPasswordHash)) {
     throw createError({
       statusCode: 500,
-      statusMessage: 'اطلاعات مدیر در تنظیمات سرور تعریف نشده است.',
+      statusMessage: 'سیستم احراز هویت پیکربندی نشده است. لطفاً هش رمز را تنظیم کنید.',
     })
   }
 
-  // اعتبارسنجی ورودی‌ها
+  // بررسی نام کاربری
   if (
     !body ||
     typeof body.username !== 'string' ||
-    typeof body.password !== 'string' ||
     body.username.length > 100 ||
-    body.password.length > 200
+    body.username !== config.adminUsername
   ) {
     throw createError({
-      statusCode: 400,
-      statusMessage: 'اطلاعات ورود نامعتبر است.',
+      statusCode: 401,
+      statusMessage: 'نام کاربری یا رمز عبور اشتباه است.',
     })
   }
 
-  // بررسی نام کاربری و رمز عبور
-  const isValid =
-    body.username === config.adminUsername &&
-    body.password === config.adminPassword
+  // بررسی رمز عبور با argon2
+  let isValid: boolean
+  try {
+    isValid = await verifyPassword(
+      typeof body.password === 'string' ? body.password : '',
+      config.adminPasswordHash
+    )
+  } catch {
+    // خطای داخلی رمزنگاری - پیام عمومی به کاربر
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'خطا در بررسی اطلاعات ورود.',
+    })
+  }
 
   if (!isValid) {
     throw createError({

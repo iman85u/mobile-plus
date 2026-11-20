@@ -16,6 +16,7 @@
     "@fontsource/poppins": "^5.3.0",
     "@nuxthub/core": "^0.10.12",
     "@tailwindcss/vite": "^4.3.5",
+    "argon2": "^0.45.2",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.6.4",
@@ -30,6 +31,7 @@
     "esbuild@0.28.2": true
   },
   "devDependencies": {
+    "@types/node": "^26.6.6",
     "patch-package": "^8.0.1",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.2.9"

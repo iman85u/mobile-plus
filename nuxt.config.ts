@@ -10,7 +10,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
   adminUsername: '',
-  adminPassword: '',
+  adminPasswordHash: '',
 },
 
 css: [
