@@ -1,7 +1,7 @@
 
 import { db, schema } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
-import { blob } from 'hub:blob'
+import { getStorage } from '#server/utils/storage'
 import {
   createError,
   defineEventHandler,
@@ -9,6 +9,8 @@ import {
   readMultipartFormData,
 } from 'h3'
 import sharp from 'sharp'
+
+import { validateContentType } from '#server/utils/request-guard'
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024
 const MAX_IMAGE_PIXELS = 40_000_000
@@ -59,6 +61,9 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'محصول موردنظر پیدا نشد.',
     })
   }
+
+  // بررسی Content-Type: فقط multipart/form-data با boundary مجاز است
+  validateContentType(event, 'multipart/form-data', true)
 
   // دریافت فایل ارسالی
   const formData = await readMultipartFormData(event)
@@ -146,7 +151,7 @@ let processedImage: Uint8Array
   }
 
   // ذخیره تصویر پردازش‌شده در Blob
-const uploadedImage = await blob.put(
+const uploadedImage = await getStorage().put(
   `products/${productId}/${crypto.randomUUID()}.webp`,
   processedImage,
   {
@@ -176,7 +181,7 @@ const uploadedImage = await blob.put(
   } catch (error) {
     // اگر ثبت در دیتابیس ناموفق بود، تصویر جدید حذف می‌شود
     try {
-      await blob.del(uploadedImage.pathname)
+      await getStorage().del(uploadedImage.pathname)
     } catch {
       // جلوگیری از باقی ماندن خطای پاک‌سازی
     }
@@ -187,7 +192,7 @@ const uploadedImage = await blob.put(
   // حذف تصویر قبلی پس از ثبت موفق تصویر جدید
   if (product.imagePath) {
     try {
-      await blob.del(product.imagePath)
+      await getStorage().del(product.imagePath)
     } catch {
       // خطای حذف تصویر قبلی مانع ثبت تصویر جدید نمی‌شود
     }

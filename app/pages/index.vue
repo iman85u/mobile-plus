@@ -1,197 +1,243 @@
-
 <script setup lang="ts">
 import type { Product } from '~/data/products'
 
-// دریافت محصولات از دیتابیس
+// دریافت محصولات از API عمومی
 const {
   data: products,
   pending,
   error,
 } = await useFetch<Product[]>('/api/products', {
-  key: 'products-list-page',
+  key: 'home-products',
   default: () => [],
 })
 
-// عبارت جست‌وجو
-const searchQuery = ref('')
-
-// روش مرتب‌سازی
-const sortBy = ref<'default' | 'price-asc' | 'price-desc'>('default')
-
-// فیلتر و مرتب‌سازی
-const filteredProducts = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-
-  let result = (products.value ?? []).filter((product) => {
-    return (
-      product.name.toLowerCase().includes(query) ||
-      product.subtitle.toLowerCase().includes(query)
-    )
-  })
-
-  if (sortBy.value === 'price-asc') {
-    result = [...result].sort((a, b) => a.price - b.price)
-  }
-
-  if (sortBy.value === 'price-desc') {
-    result = [...result].sort((a, b) => b.price - a.price)
-  }
-
-  return result
-})
-
-// فرمت قیمت
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat('fa-IR').format(price)
-}
+// حداکثر ۸ محصول برای نمایش در صفحه اصلی
+const featuredProducts = computed(() =>
+  (products.value ?? []).slice(0, 8)
+)
 
 // تنظیمات سئو
 useSeoMeta({
-  title: 'محصولات | فروشگاه اینترنتی موبایل پلاس',
-  description: 'مشاهده و بررسی گوشی‌های هوشمند در فروشگاه اینترنتی موبایل پلاس.',
+  title: 'فروشگاه اینترنتی موبایل پلاس | خرید گوشی هوشمند',
+  description: 'خرید اینترنتی گوشی‌های هوشمند از فروشگاه موبایل پلاس — مشاهده مشخصات، مقایسه قیمت و ثبت سفارش آسان.',
 })
 </script>
 
 <template>
-  <main
-    class="mx-auto min-h-screen max-w-7xl px-5 py-12 sm:px-8"
-    dir="rtl"
-  >
+  <div dir="rtl">
 
-    <!-- عنوان صفحه -->
-    <section class="mb-10">
-      <span class="text-sm font-bold text-blue-600">
-        MOBILE PLUS
-      </span>
+    <!-- ─── Hero ─── -->
+    <HomeHero />
 
-      <h1 class="mt-4 text-3xl font-black text-slate-900 sm:text-4xl">
-        محصولات موبایل پلاس
-      </h1>
-
-      <p class="mt-4 max-w-2xl text-sm leading-8 text-slate-500">
-        جدیدترین محصولات دنیای موبایل را بررسی کنید و انتخاب مناسبی داشته باشید.
-      </p>
-    </section>
-
-    <!-- جست‌وجو و مرتب‌سازی -->
+    <!-- ─── محصولات منتخب ─── -->
     <section
-      class="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
+      id="featured-products"
+      class="mx-auto max-w-7xl px-5 py-16 sm:px-8"
     >
 
-      <div class="w-full sm:max-w-md">
-        <label
-          for="product-search"
-          class="mb-2 block text-sm font-bold text-slate-700"
-        >
-          جست‌وجوی محصول
-        </label>
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
 
-        <input
-          id="product-search"
-          v-model="searchQuery"
-          type="search"
-          placeholder="نام محصول یا جزئیات..."
-          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
-        />
+        <div>
+
+          <span class="text-sm font-bold text-blue-600">
+            MOBILE PLUS
+          </span>
+
+          <h2 class="mt-3 text-2xl font-black text-slate-900 sm:text-3xl">
+            منتخب محصولات
+          </h2>
+
+          <p class="mt-3 max-w-xl text-sm leading-8 text-slate-500">
+            جدیدترین گوشی‌های هوشمند موجود در فروشگاه را بررسی کنید.
+          </p>
+
+        </div>
+
+        <NuxtLink
+          to="/products"
+          class="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50"
+        >
+          مشاهده همه محصولات
+        </NuxtLink>
+
       </div>
 
-      <div class="w-full sm:w-56">
-        <label
-          for="product-sort"
-          class="mb-2 block text-sm font-bold text-slate-700"
-        >
-          مرتب‌سازی محصولات
-        </label>
-
-        <select
-          id="product-sort"
-          v-model="sortBy"
-          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
-        >
-          <option value="default">پیش‌فرض</option>
-          <option value="price-asc">ارزان‌ترین</option>
-          <option value="price-desc">گران‌ترین</option>
-        </select>
-      </div>
-
-    </section>
-
-    <!-- وضعیت بارگذاری -->
-    <section
-      v-if="pending"
-      class="rounded-2xl border border-slate-200 bg-white p-16 text-center"
-    >
-      <p class="font-bold text-slate-600">
-        در حال دریافت محصولات...
-      </p>
-    </section>
-
-    <!-- وضعیت خطا -->
-    <section
-      v-else-if="error"
-      class="rounded-2xl border border-red-200 bg-red-50 p-16 text-center"
-    >
-      <p class="font-bold text-red-600">
-        دریافت محصولات با مشکل مواجه شد.
-      </p>
-
-      <button
-        type="button"
-        @click="refreshNuxtData('products-list-page')"
-        class="mt-4 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white"
-      >
-        تلاش مجدد
-      </button>
-    </section>
-
-    <!-- محصولات -->
-    <section
-      v-else-if="filteredProducts.length > 0"
-    >
-
-      <div class="mb-6 flex items-center justify-between">
-        <h2 class="font-bold text-slate-900">
-          فهرست محصولات
-        </h2>
-
-        <span class="text-sm text-slate-500">
-          {{ filteredProducts.length }} محصول
-        </span>
-      </div>
-
+      <!-- وضعیت بارگذاری -->
       <div
+        v-if="pending"
+        class="rounded-2xl border border-slate-200 bg-white py-20 text-center"
+      >
+        <p class="font-bold text-slate-500">
+          در حال دریافت محصولات...
+        </p>
+      </div>
+
+      <!-- وضعیت خطا -->
+      <div
+        v-else-if="error"
+        class="rounded-2xl border border-red-200 bg-red-50 py-16 text-center"
+      >
+        <p class="font-bold text-red-600">
+          دریافت محصولات با مشکل مواجه شد.
+        </p>
+        <button
+          type="button"
+          @click="refreshNuxtData('home-products')"
+          class="mt-4 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+        >
+          تلاش مجدد
+        </button>
+      </div>
+
+      <!-- محصولات -->
+      <div
+        v-else-if="featuredProducts.length > 0"
         class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         <ProductCard
-          v-for="product in filteredProducts"
+          v-for="product in featuredProducts"
           :key="product.id"
           :product="product"
         />
       </div>
 
-    </section>
-
-    <!-- فهرست خالی -->
-    <section
-      v-else
-      class="rounded-3xl border border-slate-200 bg-white px-5 py-20 text-center"
-    >
-      <h2 class="text-xl font-black text-slate-900">
-        محصولی پیدا نشد!
-      </h2>
-
-      <p class="mt-3 text-sm text-slate-500">
-        عبارت جست‌وجو را تغییر بده و دوباره امتحان کن.
-      </p>
-
-      <button
-        type="button"
-        @click="searchQuery = ''; sortBy = 'default'"
-        class="mt-6 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white"
+      <!-- خالی -->
+      <div
+        v-else
+        class="rounded-2xl border border-slate-200 bg-white py-20 text-center"
       >
-        نمایش همه محصولات
-      </button>
+        <p class="font-bold text-slate-500">
+          هنوز محصولی ثبت نشده است.
+        </p>
+      </div>
+
     </section>
 
-  </main>
+    <!-- ─── مزایای فروشگاه ─── -->
+    <section class="border-t border-slate-200 bg-white">
+
+      <div class="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+
+        <div class="text-center">
+
+          <h2 class="text-2xl font-black text-slate-900 sm:text-3xl">
+            چرا موبایل پلاس؟
+          </h2>
+
+          <p class="mx-auto mt-4 max-w-xl text-sm leading-8 text-slate-500">
+            امکاناتی که تجربه خرید از فروشگاه را ساده‌تر می‌کنند.
+          </p>
+
+        </div>
+
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+
+          <!-- مزیت ۱ -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
+              📋
+            </div>
+
+            <h3 class="mt-4 font-bold text-slate-900">
+              اطلاعات کامل محصولات
+            </h3>
+
+            <p class="mt-2 text-sm leading-7 text-slate-500">
+              مشخصات فنی، قیمت و توضیحات هر محصول را
+              پیش از خرید مشاهده کنید.
+            </p>
+
+          </div>
+
+          <!-- مزیت ۲ -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
+              🔎
+            </div>
+
+            <h3 class="mt-4 font-bold text-slate-900">
+              جستجو و مرتب‌سازی
+            </h3>
+
+            <p class="mt-2 text-sm leading-7 text-slate-500">
+              محصولات را بر اساس قیمت مرتب کنید یا
+              با جستجو سریع‌تر پیدا کنید.
+            </p>
+
+          </div>
+
+          <!-- مزیت ۳ -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
+              🛒
+            </div>
+
+            <h3 class="mt-4 font-bold text-slate-900">
+              ثبت سفارش اینترنتی
+            </h3>
+
+            <p class="mt-2 text-sm leading-7 text-slate-500">
+              سفارش خود را به‌صورت آنلاین ثبت کنید
+              و اطلاعات ارسال را تکمیل کنید.
+            </p>
+
+          </div>
+
+          <!-- مزیت ۴ -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">
+              📦
+            </div>
+
+            <h3 class="mt-4 font-bold text-slate-900">
+              پیگیری وضعیت سفارش
+            </h3>
+
+            <p class="mt-2 text-sm leading-7 text-slate-500">
+              با شماره سفارش، وضعیت پردازش و ارسال
+              سفارش خود را پیگیری کنید.
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ─── دعوت به خرید ─── -->
+    <section class="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+
+      <div class="rounded-3xl bg-slate-950 px-6 py-14 text-center sm:px-12">
+
+        <span class="text-sm font-bold text-blue-400">
+          SHOP NOW
+        </span>
+
+        <h2 class="mt-4 text-2xl font-black text-white sm:text-3xl">
+          محصول خود را پیدا کنید
+        </h2>
+
+        <p class="mx-auto mt-4 max-w-xl text-sm leading-8 text-slate-400">
+          جدیدترین گوشی‌های هوشمند را با مشخصات کامل بررسی کنید
+          و انتخاب مناسبی داشته باشید.
+        </p>
+
+        <NuxtLink
+          to="/products"
+          class="mt-8 inline-flex rounded-xl bg-blue-600 px-8 py-4 font-bold text-white transition hover:bg-blue-700"
+        >
+          مشاهده همه محصولات
+        </NuxtLink>
+
+      </div>
+
+    </section>
+
+  </div>
 </template>

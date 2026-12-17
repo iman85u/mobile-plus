@@ -8,9 +8,12 @@ import {
   readBody,
 } from 'h3'
 
+import { validateContentType } from '#server/utils/request-guard'
+
 type ProductUpdate = {
   name?: string
   subtitle?: string
+  description?: string | null
   price?: number
   oldPrice?: number | null
   badge?: string | null
@@ -28,6 +31,7 @@ type ProductUpdate = {
 const allowedFields = [
   'name',
   'subtitle',
+  'description',
   'price',
   'oldPrice',
   'badge',
@@ -85,6 +89,9 @@ const isValidGradient = (value: string) => {
 }
 
 export default defineEventHandler(async (event) => {
+  // بررسی Content-Type برای APIهای JSON
+  validateContentType(event)
+
   // بررسی نشست کاربر
   const session = await requireUserSession(event)
 
@@ -164,6 +171,23 @@ if (!id || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {   thro
       'توضیحات محصول',
       180,
     )
+  }
+
+  // توضیحات کامل محصول (اختیاری)
+  if (hasField('description')) {
+    if (body.description === null) {
+      updates.description = null
+    } else if (
+      typeof body.description !== 'string' ||
+      body.description.trim().length > 5000
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'توضیحات محصول نامعتبر است.',
+      })
+    } else {
+      updates.description = body.description.trim() || null
+    }
   }
 
   // نشان محصول
@@ -346,6 +370,7 @@ if (hasField('packageHeightCm')) {
       id: schema.products.id,
       name: schema.products.name,
       subtitle: schema.products.subtitle,
+      description: schema.products.description,
       price: schema.products.price,
       oldPrice: schema.products.oldPrice,
       badge: schema.products.badge,

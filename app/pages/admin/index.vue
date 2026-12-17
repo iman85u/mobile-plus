@@ -107,7 +107,7 @@ useSeoMeta({
 </NuxtLink>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-6">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 opacity-60">
           <h2 class="text-lg font-black text-slate-900">
             اطلاعات فروشگاه
           </h2>
@@ -116,12 +116,11 @@ useSeoMeta({
             تنظیمات عمومی و اطلاعات فروشگاه موبایل پلاس.
           </p>
 
-          <NuxtLink
-  to="/admin/orders"
-  class="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
->
-  مشاهده سفارش‌ها
-</NuxtLink>
+          <span
+            class="mt-5 inline-flex rounded-xl bg-slate-100 px-5 py-3 text-sm font-bold text-slate-400"
+          >
+            به‌زودی
+          </span>
         </div>
 
       </section>

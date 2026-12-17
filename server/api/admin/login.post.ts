@@ -5,6 +5,13 @@ import {
 } from 'h3'
 
 import { isHashValid, verifyPassword } from '#server/utils/password'
+import {
+  getClientIP,
+  checkRateLimit,
+  resetRateLimit,
+  cleanupExpiredRateLimits,
+} from '#server/utils/rate-limit'
+import { validateContentType } from '#server/utils/request-guard'
 
 interface LoginBody {
   username?: unknown
@@ -12,8 +19,39 @@ interface LoginBody {
 }
 
 export default defineEventHandler(async (event) => {
+  // بررسی Content-Type برای APIهای JSON
+  validateContentType(event)
+
   // دریافت تنظیمات محرمانه سرور
   const config = useRuntimeConfig(event)
+
+  // دریافت IP درخواست‌کننده
+  const clientIP = getClientIP(event)
+
+  // بررسی Rate Limit
+  const rateLimit = await checkRateLimit(clientIP)
+  if (rateLimit.error) {
+    // Fail Closed: خطای دیتابیس – سرویس در دسترس نیست
+    throw createError({
+      statusCode: 503,
+      statusMessage: 'سرویس احراز هویت موقتاً در دسترس نیست. لطفاً بعداً تلاش کنید.',
+    })
+  }
+  if (!rateLimit.allowed) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: 'تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً بعداً تلاش کنید.',
+    })
+  }
+
+  // پاک‌سازی فرصت‌طلبانه رکوردهای منقضی (۱٪ احتمال) — بدون تأثیر بر ورود
+  if (Math.random() < 0.01) {
+    try {
+      await cleanupExpiredRateLimits()
+    } catch {
+      // خطای پاک‌سازی نباید ورود را مختل کند
+    }
+  }
 
   // دریافت اطلاعات فرم ورود
   const body = await readBody<LoginBody>(event)
@@ -60,6 +98,9 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'نام کاربری یا رمز عبور اشتباه است.',
     })
   }
+
+  // ورود موفق – پاک کردن شمارنده Rate Limit
+  await resetRateLimit(clientIP)
 
   // ایجاد نشست مدیر
   await setUserSession(event, {

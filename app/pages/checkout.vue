@@ -3,6 +3,7 @@
 <script setup lang="ts">
 import type { Product } from '~/data/products'
 import { useCart } from '~/composables/useCart'
+import { useShippingCost } from '~/composables/useShippingCost'
 
 // دریافت سبد خرید
 const {
@@ -112,6 +113,12 @@ const totalPrice = computed(() => {
   )
 })
 
+// هزینه ثابت ارسال
+const { shippingCost, isValid: isShippingValid } = useShippingCost()
+
+// مبلغ نهایی = مجموع محصولات + هزینه ارسال
+const finalTotal = computed(() => totalPrice.value + shippingCost.value)
+
 // تبدیل اعداد فارسی و عربی به انگلیسی
 const normalizeDigits = (value: string) => {
   return value
@@ -184,6 +191,13 @@ const submitOrder = () => {
 const confirmOrder = async () => {
   if (isSubmitting.value || !showReview.value) return
 
+  // بررسی هزینه ارسال
+  if (!isShippingValid.value) {
+    orderError.value =
+      'هزینه ارسال تنظیم نشده یا نامعتبر است. لطفاً با پشتیبانی تماس بگیرید.'
+    return
+  }
+
   orderError.value = ''
 
   // بررسی مجدد موجودی قبل از ارسال سفارش
@@ -218,12 +232,12 @@ const confirmOrder = async () => {
       },
     })
 
-// پس از ثبت سفارش، سبد خرید خالی می‌شود.
-clearCart()
-showReview.value = false
+    // پس از ثبت سفارش، سبد خرید خالی می‌شود.
+    clearCart()
+    showReview.value = false
 
-// انتقال مشتری به صفحه پرداخت آزمایشی
-await navigateTo(`/payment/test/${result.orderId}`)
+    // نمایش نتیجه سفارش در همان صفحه
+    orderResult.value = result
   } catch (error) {
     const responseError = error as {
       data?: { statusMessage?: string }
@@ -309,6 +323,113 @@ v-else-if="cartProducts.length === 0 && !orderResult"
         مشاهده محصولات
       </NuxtLink>
     </div>
+
+    <!-- ─── تأیید موفقیت سفارش ─── -->
+    <section
+      v-else-if="orderResult"
+      class="mx-auto max-w-2xl"
+    >
+
+      <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+
+        <!-- نوار بالای کارت -->
+        <div class="border-b border-slate-100 bg-green-50 px-6 py-8 text-center sm:px-10">
+
+          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl">
+            ✓
+          </div>
+
+          <h2 class="mt-5 text-2xl font-black text-green-800">
+            سفارش شما با موفقیت ثبت شد
+          </h2>
+
+          <p class="mt-3 text-sm leading-7 text-green-700">
+            همکاران فروشگاه برای هماهنگی ادامه سفارش با شما تماس خواهند گرفت.
+          </p>
+
+        </div>
+
+        <!-- جزئیات سفارش -->
+        <div class="p-6 sm:p-10">
+
+          <div class="grid gap-5 sm:grid-cols-2">
+
+            <!-- شماره سفارش -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-xs font-medium text-slate-500">
+                شماره سفارش
+              </p>
+              <p class="mt-2 text-lg font-black text-slate-900">
+                {{ orderResult.orderId }}
+              </p>
+            </div>
+
+            <!-- مبلغ نهایی -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-xs font-medium text-slate-500">
+                مبلغ نهایی
+              </p>
+              <p class="mt-2 text-lg font-black text-slate-900">
+                {{ formatPrice(orderResult.totalAmount) }} تومان
+              </p>
+            </div>
+
+            <!-- هزینه ارسال -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p class="text-xs font-medium text-slate-500">
+                هزینه ارسال
+              </p>
+              <p class="mt-2 text-base font-bold text-slate-700">
+                {{ formatPrice(orderResult.shippingCost) }} تومان
+              </p>
+            </div>
+
+            <!-- وضعیت سفارش -->
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p class="text-xs font-medium text-amber-600">
+                وضعیت سفارش
+              </p>
+              <p class="mt-2 text-base font-bold text-amber-800">
+                در انتظار بررسی
+              </p>
+            </div>
+
+          </div>
+
+          <!-- وضعیت پرداخت -->
+          <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-xs font-medium text-slate-500">
+              وضعیت پرداخت
+            </p>
+            <p class="mt-2 text-base font-bold text-slate-700">
+              پرداخت‌نشده
+            </p>
+          </div>
+
+          <!-- دکمه‌ها -->
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+
+            <NuxtLink
+              to="/"
+              class="flex-1 rounded-xl bg-blue-600 px-6 py-4 text-center text-sm font-bold text-white transition hover:bg-blue-700"
+            >
+              بازگشت به صفحه اصلی
+            </NuxtLink>
+
+            <NuxtLink
+              to="/order-tracking"
+              class="flex-1 rounded-xl border border-slate-200 bg-white px-6 py-4 text-center text-sm font-bold text-slate-700 transition hover:bg-slate-50"
+            >
+              پیگیری سفارش
+            </NuxtLink>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
 
     <!-- فرم تسویه حساب -->
     <div
@@ -497,11 +618,26 @@ v-else-if="cartProducts.length === 0 && !orderResult"
   </p>
 
   <p class="mt-3 font-bold text-blue-700">
-    مبلغ سفارش: {{ formatPrice(totalPrice) }} تومان
+    مبلغ محصولات: {{ formatPrice(totalPrice) }} تومان
   </p>
 
-  <p class="mt-2 text-xs leading-6 text-slate-500">
-    هزینه ارسال در حال حاضر در نسخه آزمایشی صفر در نظر گرفته شده است.
+  <p
+    v-if="isShippingValid"
+    class="text-sm leading-7 text-slate-600"
+  >
+    هزینه ارسال: {{ formatPrice(shippingCost) }} تومان
+  </p>
+
+  <p class="mt-2 text-base font-black text-blue-700">
+    مبلغ نهایی: {{ formatPrice(finalTotal) }} تومان
+  </p>
+
+  <p
+    v-if="!isShippingValid"
+    role="alert"
+    class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+  >
+    هزینه ارسال تنظیم نشده یا نامعتبر است. امکان ثبت سفارش وجود ندارد.
   </p>
 
   <p
@@ -514,44 +650,13 @@ v-else-if="cartProducts.length === 0 && !orderResult"
 
   <button
     type="button"
-    :disabled="isSubmitting"
+    :disabled="isSubmitting || !isShippingValid"
     class="mt-5 w-full rounded-xl bg-blue-600 px-5 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
     @click="confirmOrder"
   >
     {{ isSubmitting ? 'در حال ثبت سفارش...' : 'تأیید و ثبت نهایی سفارش' }}
   </button>
-</div>
-
-<!-- نتیجه ثبت موفق سفارش -->
-<div
-  v-if="orderResult"
-  class="mt-6 rounded-xl border border-green-200 bg-green-50 p-6"
->
-  <h3 class="text-lg font-black text-green-700">
-    سفارش با موفقیت ثبت شد.
-  </h3>
-
-  <p class="mt-3 text-sm leading-7 text-green-800">
-    شماره سفارش شما:
-    <strong>{{ orderResult.orderId }}</strong>
-  </p>
-
-  <p class="text-sm leading-7 text-green-800">
-    مبلغ سفارش:
-    {{ formatPrice(orderResult.totalAmount) }} تومان
-  </p>
-
-  <p class="mt-2 text-sm leading-7 text-green-700">
-    وضعیت سفارش: در انتظار بررسی
-  </p>
-
-  <NuxtLink
-    to="/products"
-    class="mt-5 inline-flex rounded-xl bg-green-600 px-5 py-3 font-bold text-white"
-  >
-    بازگشت به محصولات
-  </NuxtLink>
-</div>
+      </div>
 
 
       <!-- خلاصه سفارش -->
@@ -606,8 +711,17 @@ v-else-if="cartProducts.length === 0 && !orderResult"
             هزینه ارسال
           </span>
 
-          <span class="font-bold text-slate-800">
-            محاسبه نشده
+          <span
+            v-if="isShippingValid"
+            class="font-bold text-slate-800"
+          >
+            {{ formatPrice(shippingCost) }} تومان
+          </span>
+          <span
+            v-else
+            class="font-bold text-red-600"
+          >
+            نامعتبر
           </span>
         </div>
 
@@ -615,12 +729,12 @@ v-else-if="cartProducts.length === 0 && !orderResult"
 
         <div class="flex items-center justify-between gap-3">
           <span class="font-bold text-slate-800">
-            مجموع محصولات
+            مبلغ نهایی
           </span>
 
           <div class="text-left">
             <p class="text-xl font-black text-blue-600">
-              {{ formatPrice(totalPrice) }}
+              {{ formatPrice(finalTotal) }}
             </p>
 
             <span class="text-xs text-slate-500">

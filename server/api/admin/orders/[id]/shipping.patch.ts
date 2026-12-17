@@ -8,6 +8,8 @@ import {
   readBody,
 } from 'h3'
 
+import { validateContentType } from '#server/utils/request-guard'
+
 // شرکت‌های حمل‌ونقل مجاز
 const allowedProviders = ['post', 'tipax'] as const
 
@@ -61,6 +63,9 @@ const getOptionalPositiveInteger = (
 }
 
 export default defineEventHandler(async (event) => {
+  // بررسی Content-Type برای APIهای JSON
+  validateContentType(event)
+
   // بررسی نشست کاربر
   const session = await requireUserSession(event)
 

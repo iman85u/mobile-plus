@@ -1,15 +1,19 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useImageUrl } from '~/composables/useImageUrl'
 
 definePageMeta({
   middleware: 'admin',
 })
 
+const getImageUrl = useImageUrl()
+
 interface AdminProduct {
   id: number
   name: string
   subtitle: string
+  description: string | null
   price: number
   oldPrice: number | null
   badge: string | null
@@ -85,6 +89,7 @@ const designOptions = [
 const form = reactive({
   name: '',
   subtitle: '',
+  description: '',
   price: 0,
   stock: 0,
 
@@ -153,6 +158,9 @@ const editingProductId = ref<number | null>(null)
 // وضعیت ذخیره تغییرات
 const savingProductId = ref<number | null>(null)
 
+// شناسه محصولی که در حال حذف است
+const deletingProductId = ref<number | null>(null)
+
   // شناسه محصولی که تصویر آن در حال حذف است
 const deletingImageProductId = ref<number | null>(null)
 
@@ -164,6 +172,7 @@ const productActionSuccess = ref('')
 const editForm = reactive({
   name: '',
   subtitle: '',
+  description: '',
   price: 0,
   stock: 0,
 
@@ -254,6 +263,13 @@ if (
     return
   }
 
+  const description = form.description.trim()
+
+  if (description.length > 5000) {
+    formError.value = 'توضیحات کامل نباید بیشتر از ۵۰۰۰ کاراکتر باشد.'
+    return
+  }
+
   if (!Number.isSafeInteger(price) || price <= 0) {
     formError.value = 'قیمت محصول باید یک عدد صحیح و مثبت باشد.'
     return
@@ -295,6 +311,7 @@ if (
      body: {
   name,
   subtitle,
+  description: description || null,
   price,
   oldPrice,
   stock,
@@ -351,6 +368,7 @@ if (imageUploadError) {
     // پاک‌کردن فرم پس از ثبت موفق
     form.name = ''
     form.subtitle = ''
+    form.description = ''
     form.price = 0
     form.oldPrice = ''
     form.badge = ''
@@ -392,6 +410,7 @@ const startEditing = (product: AdminProduct) => {
 
   editForm.name = product.name
 editForm.subtitle = product.subtitle
+editForm.description = product.description ?? ''
 editForm.price = product.price
 editForm.stock = product.stock
 editForm.weightGrams = product.weightGrams
@@ -473,6 +492,13 @@ if (
     return
   }
 
+  const description = editForm.description.trim()
+
+  if (description.length > 5000) {
+    productActionError.value = 'توضیحات کامل نباید بیشتر از ۵۰۰۰ کاراکتر باشد.'
+    return
+  }
+
   if (!Number.isSafeInteger(price) || price <= 0) {
     productActionError.value = 'قیمت محصول معتبر نیست.'
     return
@@ -505,6 +531,7 @@ await $fetch(`/api/admin/products/${product.id}`, {
   body: {
     name,
     subtitle,
+    description: description || null,
     price,
     oldPrice,
     stock,
@@ -705,6 +732,55 @@ const deleteProductImage = async (product: AdminProduct) => {
   }
 }
 
+// حذف کامل محصول
+const deleteProduct = async (product: AdminProduct) => {
+  if (deletingProductId.value !== null) return
+
+  const confirmed = window.confirm(
+    `آیا از حذف کامل محصول «${product.name}» مطمئن هستید؟\n\n` +
+    `این عملیات غیرقابل بازگشت است. اطلاعات سفارش‌های قبلی حفظ می‌شوند اما ارتباط با این محصول از بین می‌رود.`,
+  )
+
+  if (!confirmed) return
+
+  productActionError.value = ''
+  productActionSuccess.value = ''
+
+  deletingProductId.value = product.id
+
+  try {
+    const response = await $fetch<{
+      success: boolean
+      message: string
+      imageCleanupError?: string
+    }>(`/api/admin/products/${product.id}`, {
+      method: 'DELETE',
+    })
+
+    await refresh()
+
+    let successMessage = response.message
+
+    if (response.imageCleanupError) {
+      successMessage += ` (هشدار: ${response.imageCleanupError})`
+    }
+
+    productActionSuccess.value = successMessage
+  } catch (err) {
+    const responseError = err as {
+      data?: { statusMessage?: string }
+      statusMessage?: string
+    }
+
+    productActionError.value =
+      responseError.data?.statusMessage ||
+      responseError.statusMessage ||
+      'حذف محصول انجام نشد.'
+  } finally {
+    deletingProductId.value = null
+  }
+}
+
 useSeoMeta({
   title: 'مدیریت محصولات | موبایل پلاس',
   robots: 'noindex, nofollow',
@@ -818,6 +894,25 @@ useSeoMeta({
                 placeholder="مثلاً حافظه 256 گیگابایت"
                 class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500"
               />
+            </div>
+
+            <!-- توضیحات کامل محصول -->
+            <div>
+              <label class="mb-2 block text-sm font-bold text-slate-700">
+                توضیحات کامل (اختیاری)
+              </label>
+
+              <textarea
+                v-model="form.description"
+                rows="4"
+                maxlength="5000"
+                placeholder="توضیحات کامل محصول را وارد کنید..."
+                class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 outline-none focus:border-blue-500"
+              ></textarea>
+
+              <p class="mt-2 text-xs text-slate-400">
+                حداکثر ۵۰۰۰ کاراکتر
+              </p>
             </div>
 
 <!-- انتخاب تصویر محصول -->
@@ -1126,7 +1221,7 @@ useSeoMeta({
 <!-- نمایش تصویر واقعی محصول -->
 <img
   v-if="product.imagePath"
-  :src="`/images/${product.imagePath}`"
+  :src="getImageUrl(product.imagePath)"
   :alt="product.name"
   class="h-14 w-12 rounded-xl object-cover"
   loading="lazy"
@@ -1242,6 +1337,19 @@ useSeoMeta({
     }}
   </button>
 
+  <button
+    type="button"
+    :disabled="savingProductId !== null || deletingProductId !== null"
+    class="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+    @click="deleteProduct(product)"
+  >
+    {{
+      deletingProductId === product.id
+        ? 'در حال حذف...'
+        : 'حذف محصول'
+    }}
+  </button>
+
 </div>
 
 <!-- انتخاب و تغییر تصویر محصول -->
@@ -1322,6 +1430,21 @@ useSeoMeta({
       maxlength="180"
       class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500"
     />
+  </div>
+
+  <!-- توضیحات کامل محصول -->
+  <div>
+    <label class="mb-2 block text-sm font-bold text-slate-700">
+      توضیحات کامل (اختیاری)
+    </label>
+
+    <textarea
+      v-model="editForm.description"
+      rows="4"
+      maxlength="5000"
+      placeholder="توضیحات کامل محصول را وارد کنید..."
+      class="w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-7 outline-none focus:border-blue-500"
+    ></textarea>
   </div>
 
   <div class="grid gap-4 sm:grid-cols-2">

@@ -1,5 +1,5 @@
 
-import { blob } from 'hub:blob'
+import { getStorage } from '#server/utils/storage'
 import {
   createError,
   defineEventHandler,
@@ -29,5 +29,5 @@ export default defineEventHandler(async (event) => {
   setHeader(event, 'X-Content-Type-Options', 'nosniff')
 
   // دریافت و نمایش تصویر از Blob Storage
-  return blob.serve(event, pathname)
+  return getStorage().serve(event, pathname)
 })

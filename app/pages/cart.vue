@@ -2,7 +2,7 @@
 
 <script setup lang="ts">
 import type { Product } from '~/data/products'
-import { useCart } from '~/composables/useCart'
+import { useImageUrl } from '~/composables/useImageUrl'
 
 // دریافت امکانات سبد خرید
 
@@ -15,6 +15,8 @@ const {
   clearCart,
   syncStock,
 } = useCart()
+
+const getImageUrl = useImageUrl()
 
 
 
@@ -76,6 +78,12 @@ const totalPrice = computed(() => {
     0
   )
 })
+
+// هزینه ثابت ارسال
+const { shippingCost, isValid: isShippingValid } = useShippingCost()
+
+// مبلغ نهایی = مجموع محصولات + هزینه ارسال
+const finalTotal = computed(() => totalPrice.value + shippingCost.value)
 
 // تبدیل قیمت به فرمت فارسی
 const formatPrice = (price: number) => {
@@ -186,7 +194,7 @@ useSeoMeta({
   <!-- تصویر واقعی محصول -->
   <img
     v-if="item.imagePath"
-    :src="`/images/${item.imagePath}`"
+    :src="getImageUrl(item.imagePath)"
     :alt="item.name"
     width="1080"
     height="1080"
@@ -323,8 +331,17 @@ useSeoMeta({
 
         <div class="mt-5 flex items-center justify-between text-sm text-slate-500">
           <span>هزینه ارسال</span>
-          <span class="font-bold text-slate-900">
-            محاسبه در مرحله بعد
+          <span
+            v-if="isShippingValid"
+            class="font-bold text-slate-900"
+          >
+            {{ formatPrice(shippingCost) }} تومان
+          </span>
+          <span
+            v-else
+            class="font-bold text-red-600"
+          >
+            نامعتبر
           </span>
         </div>
 
@@ -332,12 +349,12 @@ useSeoMeta({
 
         <div class="flex items-center justify-between gap-3">
           <span class="font-bold text-slate-700">
-            مبلغ کل
+            مبلغ نهایی
           </span>
 
           <div class="text-left">
             <p class="text-xl font-black text-blue-600">
-              {{ formatPrice(totalPrice) }}
+              {{ formatPrice(finalTotal) }}
             </p>
             <span class="text-xs text-slate-500">
               تومان
@@ -361,13 +378,33 @@ useSeoMeta({
 >
   موجودی محصولات سبد خرید بررسی شده است.
 </p>
-        <NuxtLink
-  v-if="!hasUnavailableItems"
+
+<!-- هشدار نامعتبر بودن هزینه ارسال -->
+<p
+  v-if="!isShippingValid"
+  role="alert"
+  class="mt-5 rounded-xl bg-red-50 p-4 text-xs leading-7 text-red-700"
+>
+  هزینه ارسال تنظیم نشده یا نامعتبر است. لطفاً با پشتیبانی تماس بگیرید.
+</p>
+
+<NuxtLink
+  v-if="!hasUnavailableItems && isShippingValid"
   to="/checkout"
   class="mt-6 flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white transition hover:bg-blue-700"
 >
   ادامه فرایند خرید
 </NuxtLink>
+
+<!-- جلوگیری از ادامه خرید در صورت نامعتبر بودن هزینه ارسال -->
+<button
+  v-else-if="!isShippingValid"
+  type="button"
+  disabled
+  class="mt-6 w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500"
+>
+  هزینه ارسال نامعتبر است
+</button>
 
 <!-- جلوگیری از ادامه خرید در صورت وجود کالای ناموجود -->
 <button

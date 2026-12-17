@@ -18,9 +18,22 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // جست‌وجوی محصول در دیتابیس
+  // جست‌وجوی محصول در دیتابیس — فقط فیلدهای عمومی
   const result = await db
-    .select()
+    .select({
+      id: schema.products.id,
+      name: schema.products.name,
+      subtitle: schema.products.subtitle,
+      description: schema.products.description,
+      price: schema.products.price,
+      oldPrice: schema.products.oldPrice,
+      badge: schema.products.badge,
+      mark: schema.products.mark,
+      visualBg: schema.products.visualBg,
+      screenBg: schema.products.screenBg,
+      imagePath: schema.products.imagePath,
+      stock: schema.products.stock,
+    })
     .from(schema.products)
     .where(
       and(

@@ -8,6 +8,8 @@ import {
   setResponseStatus,
 } from 'h3'
 
+import { getShippingCost } from '#server/utils/shipping'
+
 // تبدیل اعداد فارسی و عربی به انگلیسی
 const normalizeDigits = (value: string) => {
   return value
@@ -148,6 +150,10 @@ export default defineEventHandler(async (event) => {
     }
   })
 
+  // دریافت هزینه ثابت ارسال از تنظیمات سرور (اعتبارسنجی‌شده)
+  // قبل از شروع تراکنش – در Production اگر تنظیم نشده باشد، خطا می‌دهد
+  const shippingCost = getShippingCost(event)
+
   // ثبت سفارش و کاهش موجودی در یک تراکنش
   const orderResult = await db.transaction(async (tx) => {
     const orderLines: Array<{
@@ -226,8 +232,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // هزینه ارسال فعلاً صفر است
-    const shippingCost = 0
+    // محاسبه مبلغ نهایی: مجموع محصولات + هزینه ثابت ارسال
     const totalAmount = subtotal + shippingCost
 
     if (!Number.isSafeInteger(totalAmount)) {

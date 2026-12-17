@@ -1,5 +1,39 @@
 
 import tailwindcss from '@tailwindcss/vite'
+import fs from 'node:fs'
+
+function resolvePgSsl() {
+  const isNodePostgres = process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
+
+  // 1. PGSSLROOTCERT_CONTENT — PEM content directly (highest priority; Netlify)
+  const certContent = process.env.PGSSLROOTCERT_CONTENT
+  if (certContent) {
+    return { ca: certContent.replace(/\\n/g, '\n'), rejectUnauthorized: true }
+  }
+
+  // 2. PGSSLROOTCERT as direct PEM content
+  const certValue = process.env.PGSSLROOTCERT
+  if (certValue && certValue.includes('BEGIN CERTIFICATE')) {
+    return { ca: certValue.replace(/\\n/g, '\n'), rejectUnauthorized: true }
+  }
+
+  // 3. PGSSLROOTCERT as file path (local development)
+  if (certValue) {
+    try {
+      return { ca: fs.readFileSync(certValue, 'utf8'), rejectUnauthorized: true }
+    } catch {
+      // fall through to error below
+    }
+  }
+
+  if (isNodePostgres) {
+    throw new Error('PGSSLROOTCERT_CONTENT or PGSSLROOTCERT (PEM content or file path) is required for node-postgres with SSL enabled')
+  }
+
+  return false
+}
+
+const pgSsl = resolvePgSsl()
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15', 
@@ -9,8 +43,25 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   runtimeConfig: {
-  adminUsername: '',
-  adminPasswordHash: '',
+  public: {
+    shippingCost: '',
+
+    // اطلاعات تماس فروشگاه — در صورت خالی بودن، بخش مربوطه نمایش داده نمی‌شود
+    contactPhone: '',
+    contactEmail: '',
+    contactAddress: '',
+    contactWhatsapp: '',
+    contactHours: '',
+
+    // آدرس عمومی Supabase Storage Bucket (بدون کلید یا Symbol راز)
+    storagePublicBaseUrl: '',
+  },
+    adminUsername: process.env.NUXT_ADMIN_USERNAME || '',
+    adminPasswordHash: process.env.NUXT_ADMIN_PASSWORD_HASH || '',
+    appOrigin: process.env.NUXT_APP_ORIGIN || '',
+  session: {
+    maxAge: 28800,
+  },
 },
 
 css: [
@@ -26,7 +77,19 @@ css: [
  modules: ['@nuxthub/core', 'nuxt-auth-utils'],
 
 hub: {
-  db: 'postgresql',
+  // Demo: Production Preview از کپی Demo استفاده می‌کند؛ Development از داده اصلی
+  dir: process.env.NUXT_HUB_DIR || '.data',
+  db: process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
+    ? {
+        dialect: 'postgresql',
+        driver: 'node-postgres',
+        applyMigrationsDuringBuild: false,
+        connection: {
+          max: 1,
+          ssl: pgSsl,
+        },
+      }
+    : 'postgresql',
   blob: true,
 },
 

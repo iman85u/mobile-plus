@@ -3,6 +3,7 @@ export interface Product {
   id: number
   name: string
   subtitle: string
+  description?: string | null
   price: number
   oldPrice?: number | null
   badge?: string | null

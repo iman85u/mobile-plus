@@ -5,6 +5,8 @@ import {
   getRequestURL,
 } from 'h3'
 
+import { validateOrigin } from '#server/utils/request-guard'
+
 export default defineEventHandler(async (event) => {
   const pathname = getRequestURL(event).pathname
 
@@ -14,9 +16,15 @@ export default defineEventHandler(async (event) => {
   }
 
   // مسیر ورود باید بدون نشست هم قابل دسترسی باشد
+  // اما همچنان باید بررسی Origin شود (جلوگیری از CSRF روی Login)
   if (pathname === '/api/admin/login') {
+    // بررسی Origin برای درخواست‌های تغییردهنده (POST)
+    validateOrigin(event)
     return
   }
+
+  // بررسی Origin برای تمام درخواست‌های تغییردهنده
+  validateOrigin(event)
 
   // بررسی نشست کاربر
   const session = await requireUserSession(event)

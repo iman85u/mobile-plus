@@ -1,7 +1,7 @@
 
 import { db, schema } from '@nuxthub/db'
 import { eq } from 'drizzle-orm'
-import { blob } from 'hub:blob'
+import { getStorage } from '#server/utils/storage'
 import {
   createError,
   defineEventHandler,
@@ -86,7 +86,7 @@ export default defineEventHandler(async (event) => {
 
   // حذف فایل تصویر از فضای Blob
   try {
-    await blob.del(product.imagePath)
+    await getStorage().del(product.imagePath)
   } catch {
     // خطای حذف فایل نباید باعث خراب‌شدن اطلاعات محصول شود
   }

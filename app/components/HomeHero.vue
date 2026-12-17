@@ -29,10 +29,10 @@
         <div class="mt-9 flex flex-wrap items-center gap-4">
 
           <a
-            href="#shop-categories"
+            href="#featured-products"
             class="rounded-xl bg-blue-600 px-7 py-4 text-sm font-bold text-white transition hover:bg-blue-500"
           >
-            مشاهده دسته‌بندی‌ها
+            مشاهده محصولات
           </a>
 
           <span class="text-sm text-slate-400">

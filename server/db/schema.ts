@@ -36,6 +36,9 @@ export const products = pgTable('products', {
 
   subtitle: text().notNull(),
 
+  // توضیحات کامل محصول (اختیاری)
+  description: text(),
+
   price: bigint({ mode: 'number' }).notNull(),
 
   oldPrice: bigint({ mode: 'number' }),
@@ -151,7 +154,19 @@ export const orderItems = pgTable('order_items', {
 
   lineTotal: bigint({ mode: 'number' }).notNull(),
 
-  createdAt: timestamp({ withTimezone: true })
-    .notNull()
-    .defaultNow(),
+createdAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow(),
+})
+
+// جدول محدودیت نرخ تلاش ورود مدیر
+export const rateLimits = pgTable('rate_limits', {
+  // کلید یکتا: ترکیبی از نوع محدودیت و شناسه (مثلاً IP یا global)
+  key: varchar({ length: 255 }).primaryKey(),
+
+  // تعداد تلاش‌های ناموفق
+  count: integer().notNull().default(1),
+
+  // زمان انقضای محدودیت
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
 })

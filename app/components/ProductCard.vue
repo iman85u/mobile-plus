@@ -1,5 +1,6 @@
 
 <script setup lang="ts">
+import { useImageUrl } from '~/composables/useImageUrl'
 defineProps<{
   product: {
     id: number
@@ -15,6 +16,8 @@ defineProps<{
     imagePath?: string | null
   }
 }>()
+
+const getImageUrl = useImageUrl()
 
 const formatPrice = (price: number) =>
   new Intl.NumberFormat('fa-IR').format(price)
@@ -52,7 +55,7 @@ const formatPrice = (price: number) =>
   <!-- تصویر واقعی محصول -->
   <img
     v-if="product.imagePath"
-    :src="`/images/${product.imagePath}`"
+    :src="getImageUrl(product.imagePath)"
     :alt="product.name"
     width="1080"
     height="1080"

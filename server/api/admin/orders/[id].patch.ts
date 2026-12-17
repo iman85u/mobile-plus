@@ -8,6 +8,8 @@ import {
 import { db, schema } from '@nuxthub/db'
 import { and, eq, sql } from 'drizzle-orm'
 
+import { validateContentType } from '#server/utils/request-guard'
+
 const allowedStatuses = [
   'pending',
   'confirmed',
@@ -20,6 +22,9 @@ const allowedStatuses = [
 type OrderStatus = typeof allowedStatuses[number]
 
 export default defineEventHandler(async (event) => {
+  // بررسی Content-Type برای APIهای JSON
+  validateContentType(event)
+
   // بررسی نشست کاربر
   const session = await requireUserSession(event)
 

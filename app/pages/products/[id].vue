@@ -1,7 +1,7 @@
 
 <script setup lang="ts">
 import type { Product } from '~/data/products'
-import { useCart } from '~/composables/useCart'
+import { useImageUrl } from '~/composables/useImageUrl'
 
 // دریافت شناسه محصول از آدرس
 const route = useRoute()
@@ -21,6 +21,8 @@ const {
     key: () => `product-detail-${productId.value}`,
   }
 )
+
+const getImageUrl = useImageUrl()
 
 // امکانات سبد خرید
 
@@ -191,7 +193,7 @@ useSeoMeta({
   <!-- تصویر واقعی محصول -->
   <img
     v-if="product.imagePath"
-    :src="`/images/${product.imagePath}`"
+    :src="getImageUrl(product.imagePath)"
     :alt="product.name"
     width="1080"
     height="1080"
@@ -272,10 +274,18 @@ useSeoMeta({
           درباره محصول
         </h2>
 
-        <p class="mt-3 text-sm leading-8 text-slate-600">
-          {{ product.name }} با {{ product.subtitle }}
-          در فروشگاه موبایل پلاس معرفی شده است.
-          اطلاعات و قیمت این محصول از دیتابیس فروشگاه دریافت شده است.
+        <p
+          v-if="product.description"
+          class="mt-3 whitespace-pre-wrap text-sm leading-8 text-slate-600"
+        >
+          {{ product.description }}
+        </p>
+
+        <p
+          v-else
+          class="mt-3 text-sm leading-8 text-slate-400"
+        >
+          توضیحاتی برای این محصول ثبت نشده است.
         </p>
 
       </div>

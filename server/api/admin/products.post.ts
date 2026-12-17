@@ -7,6 +7,8 @@ import {
   setResponseStatus,
 } from 'h3'
 
+import { validateContentType } from '#server/utils/request-guard'
+
 // بررسی متن‌های ضروری
 const getRequiredText = (
   value: unknown,
@@ -55,6 +57,9 @@ const isValidGradient = (value: string) => {
 }
 
 export default defineEventHandler(async (event) => {
+  // بررسی Content-Type برای APIهای JSON
+  validateContentType(event)
+
   // بررسی نشست کاربر
   const session = await requireUserSession(event)
 
@@ -84,6 +89,23 @@ export default defineEventHandler(async (event) => {
     'توضیحات کوتاه محصول',
     180,
   )
+
+  // بررسی توضیحات کامل (اختیاری)
+  let description: string | null = null
+
+  if (body.description !== undefined && body.description !== null) {
+    if (
+      typeof body.description !== 'string' ||
+      body.description.trim().length > 5000
+    ) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'توضیحات محصول نامعتبر است.',
+      })
+    }
+
+    description = body.description.trim() || null
+  }
 
   const mark = getRequiredText(body.mark, 'نشان محصول', 8)
 
@@ -201,6 +223,7 @@ const packageHeightCm = getPositiveInteger(
     .values({
   name,
   subtitle,
+  description,
   price,
   oldPrice,
   badge,
@@ -218,6 +241,7 @@ isActive,
       id: schema.products.id,
       name: schema.products.name,
       subtitle: schema.products.subtitle,
+      description: schema.products.description,
       price: schema.products.price,
       oldPrice: schema.products.oldPrice,
       badge: schema.products.badge,

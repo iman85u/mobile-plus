@@ -1,9 +1,14 @@
 import { db, schema } from '@nuxthub/db'
-import { desc, eq } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 import { defineEventHandler } from 'h3'
 
-export default defineEventHandler(async () => {
-  // دریافت محصولات فعال از دیتابیس
+import { requireAdminSession } from '#server/utils/admin-auth'
+
+export default defineEventHandler(async (event) => {
+  // بررسی نشست مدیر
+  await requireAdminSession(event)
+
+  // دریافت تمام محصولات (فعال و غیرفعال) از دیتابیس
   const products = await db
     .select({
       id: schema.products.id,
@@ -29,7 +34,6 @@ export default defineEventHandler(async () => {
       updatedAt: schema.products.updatedAt,
     })
     .from(schema.products)
-    .where(eq(schema.products.isActive, true))
     .orderBy(desc(schema.products.createdAt))
 
   return {
