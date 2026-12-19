@@ -32,66 +32,71 @@ function resolvePgSsl() {
 
   return false
 }
-
 const pgSsl = resolvePgSsl()
 
-export default defineNuxtConfig({
-  compatibilityDate: '2025-07-15', 
+const isNodePostgres = process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
+const isNetlify = process.env.NETLIFY === 'true'
 
-  
+if (isNetlify && !isNodePostgres) {
+  throw new Error(
+    `[nuxt-hub] On Netlify, MOBILEPLUS_DB_DRIVER must be 'node-postgres'. `
+    + `Received: ${process.env.MOBILEPLUS_DB_DRIVER ?? '<unset>'}. `
+    + `Set MOBILEPLUS_DB_DRIVER=node-postgres in Netlify Build Environment Variables to avoid PGlite fallback.`
+  )
+}
+
+export default defineNuxtConfig({
+  compatibilityDate: '2025-07-15',
 
   devtools: { enabled: true },
 
   runtimeConfig: {
-  public: {
-    shippingCost: '',
+    public: {
+      shippingCost: '',
 
-    // اطلاعات تماس فروشگاه — در صورت خالی بودن، بخش مربوطه نمایش داده نمی‌شود
-    contactPhone: '',
-    contactEmail: '',
-    contactAddress: '',
-    contactWhatsapp: '',
-    contactHours: '',
+      // اطلاعات تماس فروشگاه — در صورت خالی بودن، بخش مربوطه نمایش داده نمی‌شود
+      contactPhone: '',
+      contactEmail: '',
+      contactAddress: '',
+      contactWhatsapp: '',
+      contactHours: '',
 
-    // آدرس عمومی Supabase Storage Bucket (بدون کلید یا Symbol راز)
-    storagePublicBaseUrl: '',
-  },
+      // آدرس عمومی Supabase Storage Bucket (بدون کلید یا Symbol راز)
+      storagePublicBaseUrl: '',
+    },
     adminUsername: process.env.NUXT_ADMIN_USERNAME || '',
     adminPasswordHash: process.env.NUXT_ADMIN_PASSWORD_HASH || '',
     appOrigin: process.env.NUXT_APP_ORIGIN || '',
-  session: {
-    maxAge: 28800,
+    session: {
+      maxAge: 28800,
+    },
   },
-},
 
-css: [
-  '@fontsource/poppins/400.css',
-  '@fontsource/poppins/500.css',
-  '@fontsource/poppins/600.css',
-  '@fontsource/poppins/700.css',
-  '@fontsource/poppins/800.css',
-  '@fontsource/poppins/900.css',
-  '~/assets/css/main.css',
-],
+  css: [
+    '@fontsource/poppins/400.css',
+    '@fontsource/poppins/500.css',
+    '@fontsource/poppins/600.css',
+    '@fontsource/poppins/700.css',
+    '@fontsource/poppins/800.css',
+    '@fontsource/poppins/900.css',
+    '~/assets/css/main.css',
+  ],
 
- modules: ['@nuxthub/core', 'nuxt-auth-utils'],
+  modules: ['@nuxthub/core', 'nuxt-auth-utils'],
 
-hub: {
-  // Demo: Production Preview از کپی Demo استفاده می‌کند؛ Development از داده اصلی
-  dir: process.env.NUXT_HUB_DIR || '.data',
-  db: process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
-    ? {
-        dialect: 'postgresql',
-        driver: 'node-postgres',
-        applyMigrationsDuringBuild: false,
-        connection: {
-          max: 1,
-          ssl: pgSsl,
-        },
-      }
-    : 'postgresql',
-  blob: true,
-},
+  hub: {
+    // Development از داده اصلی (.data / PGlite)؛ Production از PostgreSQL (node-postgres)
+    dir: process.env.NUXT_HUB_DIR || '.data',
+    db: {
+      dialect: 'postgresql',
+      driver: isNodePostgres ? 'node-postgres' : 'pglite',
+      applyMigrationsDuringBuild: false,
+      connection: isNodePostgres
+        ? { max: 1, ssl: pgSsl }
+        : { max: 1 },
+    },
+    blob: true,
+  },
 
   vite: {
     plugins: [
