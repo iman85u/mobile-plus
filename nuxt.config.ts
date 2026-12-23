@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 
 function resolvePgSsl() {
-  const isNodePostgres = process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
+  const isNodePostgres = dbDriver === 'node-postgres'
 
   // 1. PGSSLROOTCERT_CONTENT — PEM content directly (highest priority; Netlify)
   const certContent = process.env.PGSSLROOTCERT_CONTENT
@@ -32,16 +32,17 @@ function resolvePgSsl() {
 
   return false
 }
+const rawDbDriver = process.env.MOBILEPLUS_DB_DRIVER
+const dbDriver = rawDbDriver?.trim().toLowerCase()
 const pgSsl = resolvePgSsl()
 
-const isNodePostgres = process.env.MOBILEPLUS_DB_DRIVER === 'node-postgres'
+const isNodePostgres = dbDriver === 'node-postgres'
 const isNetlify = process.env.NETLIFY === 'true'
 
 if (isNetlify && !isNodePostgres) {
   throw new Error(
-    `[nuxt-hub] On Netlify, MOBILEPLUS_DB_DRIVER must be 'node-postgres'. `
-    + `Received: ${process.env.MOBILEPLUS_DB_DRIVER ?? '<unset>'}. `
-    + `Set MOBILEPLUS_DB_DRIVER=node-postgres in Netlify Build Environment Variables to avoid PGlite fallback.`
+    `[nuxt-hub] On Netlify, MOBILEPLUS_DB_DRIVER must be 'node-postgres' (after trim + lowercase). `
+    + `Ensure the value is set correctly in Netlify Build Environment Variables.`
   )
 }
 
