@@ -1,6 +1,9 @@
 
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
+import crypto from 'node:crypto'
+
+const EXPECTED_CA_FINGERPRINT256 = '80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA'
 
 function resolvePgSsl() {
   const isNodePostgres = dbDriver === 'node-postgres'
@@ -8,7 +11,26 @@ function resolvePgSsl() {
   // 1. PGSSLROOTCERT_CONTENT — PEM content directly (highest priority; Netlify)
   const certContent = process.env.PGSSLROOTCERT_CONTENT
   if (certContent) {
-    return { ca: certContent.replace(/\\n/g, '\n'), rejectUnauthorized: true }
+    const normalized = certContent.replace(/\\n/g, '\n')
+    let caParseSuccess = false
+    let fingerprintMatch = false
+    try {
+      const cert = new crypto.X509Certificate(normalized)
+      caParseSuccess = true
+      fingerprintMatch = cert.fingerprint256 === EXPECTED_CA_FINGERPRINT256
+    } catch {
+      caParseSuccess = false
+      fingerprintMatch = false
+    }
+    const newlineCount = (normalized.match(/\n/g) || []).length
+    const escapedNewlineCount = (certContent.match(/\\n/g) || []).length
+    console.log('CA_SOURCE: PGSSLROOTCERT_CONTENT')
+    console.log(`CA_PARSE_SUCCESS: ${caParseSuccess}`)
+    console.log(`CA_BYTE_LENGTH: ${Buffer.byteLength(normalized, 'utf8')}`)
+    console.log(`CA_FINGERPRINT_MATCH: ${fingerprintMatch}`)
+    console.log(`CA_NEWLINE_COUNT: ${newlineCount}`)
+    console.log(`CA_ESCAPED_NEWLINE_COUNT: ${escapedNewlineCount}`)
+    return { ca: normalized, rejectUnauthorized: true }
   }
 
   // 2. PGSSLROOTCERT as direct PEM content
