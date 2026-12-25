@@ -11,26 +11,55 @@ function resolvePgSsl() {
   // 1. PGSSLROOTCERT_CONTENT — PEM content directly (highest priority; Netlify)
   const certContent = process.env.PGSSLROOTCERT_CONTENT
   if (certContent) {
-    const normalized = certContent.replace(/\\n/g, '\n')
+    const unescaped = certContent.replace(/\\r\\n/g, '\r\n').replace(/\\n/g, '\n')
+    const escapedNewlineCount = (certContent.match(/\\n/g) || []).length
+    const newlineCount = (unescaped.match(/\n/g) || []).length
+
+    const header = '-----BEGIN CERTIFICATE-----'
+    const footer = '-----END CERTIFICATE-----'
+
+    if (!unescaped.includes(header) || !unescaped.includes(footer)) {
+      throw new Error('PGSSLROOTCERT_CONTENT: PEM header or footer not found')
+    }
+
+    let body = unescaped
+    body = body.replace(header, '').replace(footer, '')
+    body = body.replace(/\s/g, '')
+
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(body)) {
+      throw new Error('PGSSLROOTCERT_CONTENT: Invalid Base64 body')
+    }
+
+    let normalizedBody = ''
+    for (let i = 0; i < body.length; i += 64) {
+      normalizedBody += body.slice(i, i + 64) + '\n'
+    }
+
+    const normalizedPem = header + '\n' + normalizedBody + footer
+
     let caParseSuccess = false
     let fingerprintMatch = false
     try {
-      const cert = new crypto.X509Certificate(normalized)
+      const cert = new crypto.X509Certificate(normalizedPem)
       caParseSuccess = true
       fingerprintMatch = cert.fingerprint256 === EXPECTED_CA_FINGERPRINT256
     } catch {
       caParseSuccess = false
       fingerprintMatch = false
     }
-    const newlineCount = (normalized.match(/\n/g) || []).length
-    const escapedNewlineCount = (certContent.match(/\\n/g) || []).length
+
+    if (!caParseSuccess || !fingerprintMatch) {
+      throw new Error('PGSSLROOTCERT_CONTENT: Certificate validation failed')
+    }
+
     console.log('CA_SOURCE: PGSSLROOTCERT_CONTENT')
     console.log(`CA_PARSE_SUCCESS: ${caParseSuccess}`)
-    console.log(`CA_BYTE_LENGTH: ${Buffer.byteLength(normalized, 'utf8')}`)
+    console.log(`CA_BYTE_LENGTH: ${Buffer.byteLength(normalizedPem, 'utf8')}`)
     console.log(`CA_FINGERPRINT_MATCH: ${fingerprintMatch}`)
     console.log(`CA_NEWLINE_COUNT: ${newlineCount}`)
     console.log(`CA_ESCAPED_NEWLINE_COUNT: ${escapedNewlineCount}`)
-    return { ca: normalized, rejectUnauthorized: true }
+
+    return { ca: normalizedPem, rejectUnauthorized: true }
   }
 
   // 2. PGSSLROOTCERT as direct PEM content
